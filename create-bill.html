@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create GST Bill</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+        }
+
+        .bill-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 950px;
+            margin: 30px auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        table, th, td {
+            border: 1px solid #ccc;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: center;
+        }
+
+        input, select {
+            padding: 8px;
+            margin-top: 10px;
+        }
+
+        .gst-section {
+            display: none;
+            margin-top: 15px;
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 8px;
+        }
+  .summary {
+            margin-top: 20px;
+            text-align: right;
+        }
+        button {
+            padding: 8px 15px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="bill-container">
+
+    <h2>Create Bill</h2>
+
+    <label>
+        <input type="checkbox" id="taxCheckbox" onchange="toggleGST()">
+        Generate GST Bill (18%)
+    </label>
+
+    <div class="gst-section" id="gstSection">
+        <input type="text" id="customerName" placeholder="Customer Name"><br>
+        <input type="text" id="customerAddress" placeholder="Customer Address"><br>
+        <input type="text" id="customerGST" placeholder="Customer GST Number">
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:15px;">
+        <input type="text" id="product" placeholder="Enter Product Name">
+
+        <input type="number" id="rate" placeholder="Rate">
+        <input type="number" id="quantity" placeholder="Quantity">
+
+        <button onclick="addProduct()">Add</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Product</th>
+                <th>Rate</th>
+                <th>Qty</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody id="billTable"></tbody>
+    </table>
+  <div class="summary">
+        <h3>Subtotal: Rs. <span id="subtotal">0</span></h3>
+        <h3>GST: Rs. <span id="tax">0</span></h3>
+        <h2>Grand Total: Rs. <span id="grandTotal">0</span></h2>
+    </div>
+    <button onclick="generateBill()">Generate PDF</button>
+
+</div>
+
+<script>
+
+let billItems = [];
+
+function toggleGST() {
+    document.getElementById("gstSection").style.display =
+        document.getElementById("taxCheckbox").checked ? "block" : "none";
+}
+
+function addProduct() {
+
+    const name = document.getElementById("product").value;
+    const rate = parseFloat(document.getElementById("rate").value);
+    const qty = parseInt(document.getElementById("quantity").value);
+
+    if (!name || !rate || !qty || qty <= 0) {
+        alert("Enter valid product details");
+        return;
+    }
+
+    billItems.push({
+        name,
+        rate,
+        qty,
+        total: rate * qty
+    });
+
+    updateTable();
+}
+
+function updateTable() {
+
+    const table = document.getElementById("billTable");
+    table.innerHTML = "";
+
+    billItems.forEach((item, i) => {
+        table.innerHTML += `
+            <tr>
+                <td>${i + 1}</td>
+                <td>${item.name}</td>
+                <td>${item.rate}</td>
+                <td>${item.qty}</td>
+                <td>${item.total}</td>
+            </tr>
+        `;
+    });
+}
+
+function generateBill() {
+
+    if (billItems.length === 0) {
+        alert("Add items first!");
+        return;
+    }
+    
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+
+    // ===== LOGO (TOP CENTER) =====
+    const logo = "logo.png"; // center logo
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const imgWidth = 15;
+    const imgHeight = 15;
+    const x = (pageWidth - imgWidth) / 2;
+
+    doc.addImage(logo, "PNG", x, 8, imgWidth, imgHeight);
+    // ===== END LOGO =====
+
+
+    // ===== SECOND LOGO (TOP LEFT) =====
+    const logo2 = "logo_2.png"; // left logo
+    doc.addImage(logo2, "PNG", 10, 20, 20, 20);
+    // ===== END SECOND LOGO =====
+
+
+    const pageHeight = doc.internal.pageSize.height;
+    const isGST = document.getElementById("taxCheckbox").checked;
+
+    // OUTER BORDER
+    doc.rect(5, 5, 200, 285);
+
+// ===== END BACKGROUND LOGO =====
+  // ===== COMMON BILL NUMBER =====
+    let billNo = localStorage.getItem("billNo");
+
+    if (billNo === null) {
+        billNo = 93;
+    } else {
+        billNo = parseInt(billNo) + 1;
+    }
+    localStorage.setItem("billNo", billNo);
+    // HEADER
+    doc.setFontSize(9);
+    doc.text("GSTIN : 33DAOPK7123K1ZG", 10, 10);
+    doc.text("CELL : 9952315457", 150, 10);
+
+    doc.setFontSize(18);
+    doc.text("HI - TECH", 105, 30, { align: "center" });
+
+    doc.setFontSize(14);
+    doc.text("HARDWARE'S & POWER TOOLS", 105, 37, { align: "center" });
+
+    doc.setFontSize(9);
+    doc.text("9, Subbarayar Complex, Commercial Road, Ooty-643001", 105, 42, { align: "center" });
+
+    let y = 50;
+
+    // ===============================
+    // GST BILL (UNCHANGED)
+    // ===============================
+     
+    if (isGST) {
+
+        doc.rect(5, y, 120, 35);
+        doc.rect(125, y, 80, 35);
+
+        let name = document.getElementById("customerName").value;
+        let address = document.getElementById("customerAddress").value;
+        let gst = document.getElementById("customerGST").value;
+
+        let textY = y + 8;
+
+        doc.text("M/s: " + name, 8, textY);
+
+        textY += 7;
+        address.split(",").forEach(line => {
+            doc.text(line.trim(), 8, textY);
+            textY += 6;
+        });
+
+        doc.text("Party GST No: " + gst, 8, textY);
+
+        doc.text("Bill No. " + billNo, 140, y + 12);
+        doc.text("Date : " + new Date().toLocaleDateString(), 140, y + 20);
+
+        y += 45;
+    }
+
+    // ===============================
+    // NON GST BILL
+    // ===============================
+    else {
+
+        doc.rect(5, y, 200, 25);
+
+        doc.setFontSize(11);
+       doc.text("Bill No : " + billNo, 10, y + 10);
+
+
+        doc.text("Date : " + new Date().toLocaleDateString(), 10, y + 18);
+
+        y += 35;
+    }
+
+    // ===============================
+    // TABLE
+    // ===============================
+    doc.text("S.No", 10, y);
+    doc.text("Particulars", 25, y);
+    doc.text("Qty", 115, y);
+    doc.text("Rate", 135, y);
+    doc.text("Amount", 165, y);
+
+    y += 6;
+    doc.line(5, y, 205, y);
+    y += 8;
+
+    let subtotal = 0;
+
+    billItems.forEach((item, index) => {
+
+        doc.text(String(index + 1), 10, y);
+        doc.text(item.name, 25, y);
+        doc.text(String(item.qty), 115, y);
+        doc.text(String(item.rate), 135, y);
+        doc.text(String(item.total), 165, y);
+
+        subtotal += item.total;
+        y += 8;
+    });
+
+    let sgst = 0;
+    let cgst = 0;
+    let grandTotal = subtotal;
+
+    if (isGST) {
+        sgst = subtotal * 0.09;
+        cgst = subtotal * 0.09;
+        grandTotal = subtotal + sgst + cgst;
+    }
+
+    // ===============================
+    // BOTTOM BOX
+    // ===============================
+
+    let boxTopY = pageHeight - 70;
+
+    doc.rect(5, boxTopY, 200, 60);
+    doc.line(125, boxTopY, 125, boxTopY + 60);
+
+    doc.setFontSize(15);
+    doc.text("HI - TECH", 35, boxTopY + 20);
+    doc.text("HARDWARE'S & POWER TOOLS", 10, boxTopY + 28);
+
+    doc.setFontSize(9);
+    doc.text("9, Subbarayar Complex,Commercial Road,", 10, boxTopY + 34);
+    doc.text("Ooty - 643001", 10, boxTopY + 40);
+
+    doc.setFontSize(12);
+    doc.text("Signature", 100, boxTopY + 40);
+
+    let rightStartX = 135;
+    let totalY = boxTopY + 15;
+
+    doc.setFontSize(10);
+    doc.text("TOTAL", rightStartX, totalY);
+    doc.text(subtotal.toFixed(2), 195, totalY, { align: "right" });
+
+    if (isGST) {
+        totalY += 10;
+        doc.text("SGST (9%)", rightStartX, totalY);
+        doc.text(sgst.toFixed(2), 195, totalY, { align: "right" });
+
+        totalY += 10;
+        doc.text("CGST (9%)", rightStartX, totalY);
+        doc.text(cgst.toFixed(2), 195, totalY, { align: "right" });
+    }
+
+    totalY += 12;
+    doc.setFontSize(12);
+    doc.text("GRAND TOTAL", rightStartX, totalY);
+    doc.text(grandTotal.toFixed(2), 195, totalY, { align: "right" });
+
+    doc.save("Invoice.pdf");
+}
+</script>
+
+</body>
+</html>
