@@ -46,10 +46,12 @@
             padding: 10px;
             border-radius: 8px;
         }
-  .summary {
+
+        .summary {
             margin-top: 20px;
             text-align: right;
         }
+
         button {
             padding: 8px 15px;
             cursor: pointer;
@@ -75,12 +77,13 @@
         <input type="text" id="customerGST" placeholder="Customer GST Number">
     </div>
 
+    <!-- ✅ BILL NUMBER INPUT (NEW) -->
+    <input type="text" id="billNoInput" placeholder="Enter Bill Number">
+
     <div style="display:flex; gap:10px; margin-top:15px;">
         <input type="text" id="product" placeholder="Enter Product Name">
-
         <input type="number" id="rate" placeholder="Rate">
         <input type="number" id="quantity" placeholder="Quantity">
-
         <button onclick="addProduct()">Add</button>
     </div>
 
@@ -96,11 +99,13 @@
         </thead>
         <tbody id="billTable"></tbody>
     </table>
-  <div class="summary">
+
+    <div class="summary">
         <h3>Subtotal: Rs. <span id="subtotal">0</span></h3>
         <h3>GST: Rs. <span id="tax">0</span></h3>
         <h2>Grand Total: Rs. <span id="grandTotal">0</span></h2>
     </div>
+
     <button onclick="generateBill()">Generate PDF</button>
 
 </div>
@@ -159,46 +164,34 @@ function generateBill() {
         alert("Add items first!");
         return;
     }
-    
+
+    // ✅ GET MANUAL BILL NUMBER
+    const billNo = document.getElementById("billNoInput").value;
+
+    if (!billNo) {
+        alert("Please enter Bill Number");
+        return;
+    }
+
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
 
-
-    // ===== LOGO (TOP CENTER) =====
-    const logo = "logo.png"; // center logo
-
+    const logo = "logo.png";
     const pageWidth = doc.internal.pageSize.getWidth();
     const imgWidth = 15;
     const imgHeight = 15;
     const x = (pageWidth - imgWidth) / 2;
 
     doc.addImage(logo, "PNG", x, 8, imgWidth, imgHeight);
-    // ===== END LOGO =====
 
-
-    // ===== SECOND LOGO (TOP LEFT) =====
-    const logo2 = "logo_2.png"; // left logo
+    const logo2 = "logo_2.png";
     doc.addImage(logo2, "PNG", 10, 20, 20, 20);
-    // ===== END SECOND LOGO =====
-
 
     const pageHeight = doc.internal.pageSize.height;
     const isGST = document.getElementById("taxCheckbox").checked;
 
-    // OUTER BORDER
     doc.rect(5, 5, 200, 285);
 
-// ===== END BACKGROUND LOGO =====
-  // ===== COMMON BILL NUMBER =====
-    let billNo = localStorage.getItem("billNo");
-
-    if (billNo === null) {
-        billNo = 93;
-    } else {
-        billNo = parseInt(billNo) + 1;
-    }
-    localStorage.setItem("billNo", billNo);
-    // HEADER
     doc.setFontSize(9);
     doc.text("GSTIN : 33DAOPK7123K1ZG", 10, 10);
     doc.text("CELL : 9952315457", 150, 10);
@@ -214,10 +207,6 @@ function generateBill() {
 
     let y = 50;
 
-    // ===============================
-    // GST BILL (UNCHANGED)
-    // ===============================
-     
     if (isGST) {
 
         doc.rect(5, y, 120, 35);
@@ -245,25 +234,17 @@ function generateBill() {
         y += 45;
     }
 
-    // ===============================
-    // NON GST BILL
-    // ===============================
     else {
 
         doc.rect(5, y, 200, 25);
 
         doc.setFontSize(11);
-       doc.text("Bill No : " + billNo, 10, y + 10);
-
-
+        doc.text("Bill No : " + billNo, 10, y + 10);
         doc.text("Date : " + new Date().toLocaleDateString(), 10, y + 18);
 
         y += 35;
     }
 
-    // ===============================
-    // TABLE
-    // ===============================
     doc.text("S.No", 10, y);
     doc.text("Particulars", 25, y);
     doc.text("Qty", 115, y);
@@ -297,10 +278,6 @@ function generateBill() {
         cgst = subtotal * 0.09;
         grandTotal = subtotal + sgst + cgst;
     }
-
-    // ===============================
-    // BOTTOM BOX
-    // ===============================
 
     let boxTopY = pageHeight - 70;
 
